@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Fetch several VPN subscriptions, merge and dedupe them into merged.txt."""
 import base64
+import ipaddress
 import json
 import re
 import sys
 import urllib.request
+from urllib.parse import urlsplit
 
 SOURCES_FILE = "sources.txt"
 OUTPUT_FILE = "merged.txt"
@@ -58,6 +60,24 @@ def normalize(line):
     return line.split("#", 1)[0].rstrip("/").strip()
 
 
+def ipv4_endpoint(config):
+    scheme, payload = config.split("://", 1)
+    try:
+        if scheme == "ssr":
+            decoded = base64.urlsafe_b64decode(payload + "===").decode()
+            host = decoded.split("/?", 1)[0].rsplit(":", 5)[0]
+        elif scheme == "vmess" and "@" not in payload:
+            host = json.loads(base64.b64decode(payload.replace("-", "+").replace("_", "/") + "==="))["add"]
+        elif scheme == "ss" and "@" not in payload:
+            decoded = base64.urlsafe_b64decode(payload.split("?", 1)[0] + "===").decode()
+            host = urlsplit("//" + decoded.rsplit("@", 1)[1]).hostname
+        else:
+            host = urlsplit(config).hostname
+        return isinstance(host, str) and isinstance(ipaddress.ip_address(host), ipaddress.IPv4Address)
+    except (ValueError, KeyError, TypeError, IndexError):
+        return False
+
+
 def scan(text):
     for raw in text.splitlines():
         raw = raw.strip()
@@ -81,12 +101,16 @@ def main():
             continue
         before = len(result)
         for config in scan(body):
+            if not ipv4_endpoint(config):
+                continue
             key = normalize(config)
             if not key or key in seen:
                 continue
             seen.add(key)
             result.append(config)
         print(f"[ok] {url}: +{len(result) - before}")
+    if not result:
+        sys.exit("No IPv4 endpoints found; keeping previous merged.txt")
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         f.write("\n".join(result) + "\n")
     print(f"total: {len(result)}")
