@@ -69,7 +69,7 @@ def allowed_endpoint(config):
         elif scheme == "vmess" and "@" not in payload:
             host = json.loads(base64.b64decode(payload.replace("-", "+").replace("_", "/") + "==="))["add"]
         elif scheme == "ss" and "@" not in payload:
-            decoded = base64.urlsafe_b64decode(payload.split("?", 1)[0] + "===").decode()
+            decoded = base64.b64decode(payload.split("?", 1)[0].replace("-", "+").replace("_", "/") + "===").decode()
             host = urlsplit("//" + decoded.rsplit("@", 1)[1]).hostname
         else:
             host = urlsplit(config).hostname

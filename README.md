@@ -6,7 +6,7 @@
 
 1. Создай **публичный** репозиторий на GitHub и залей туда эти файлы.
 2. В `sources.txt` добавь свои ссылки на подписки — по одной на строку.
-3. Включи Actions (вкладка Actions → Enable). Workflow сам запускается каждые 30 минут и по кнопке.
+3. Включи Actions (вкладка Actions → Enable). Workflow сам запускается каждые 15 минут и по кнопке.
 4. Дождись первого запуска, затем в Throne добавь подписку:
    ```
    https://raw.githubusercontent.com/<user>/<repo>/main/merged.txt
