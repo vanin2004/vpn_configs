@@ -2,7 +2,7 @@ name: merge-subs
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "*/29 * * * *"
   workflow_dispatch:
 
 permissions:
