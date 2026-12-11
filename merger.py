@@ -60,7 +60,7 @@ def normalize(line):
     return line.split("#", 1)[0].rstrip("/").strip()
 
 
-def ipv4_endpoint(config):
+def allowed_endpoint(config):
     scheme, payload = config.split("://", 1)
     try:
         if scheme == "ssr":
@@ -73,7 +73,15 @@ def ipv4_endpoint(config):
             host = urlsplit("//" + decoded.rsplit("@", 1)[1]).hostname
         else:
             host = urlsplit(config).hostname
-        return isinstance(host, str) and isinstance(ipaddress.ip_address(host), ipaddress.IPv4Address)
+        if not isinstance(host, str) or not host:
+            return False
+        if re.fullmatch(r"[0-9.]+", host):
+            return bool(ipaddress.IPv4Address(host))
+        domain = host.removesuffix(".").encode("idna").decode("ascii")
+        return len(domain) <= 253 and all(
+            re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", label)
+            for label in domain.split(".")
+        )
     except (ValueError, KeyError, TypeError, IndexError):
         return False
 
@@ -101,7 +109,7 @@ def main():
             continue
         before = len(result)
         for config in scan(body):
-            if not ipv4_endpoint(config):
+            if not allowed_endpoint(config):
                 continue
             key = normalize(config)
             if not key or key in seen:
@@ -110,7 +118,7 @@ def main():
             result.append(config)
         print(f"[ok] {url}: +{len(result) - before}")
     if not result:
-        sys.exit("No IPv4 endpoints found; keeping previous merged.txt")
+        sys.exit("No IPv4 or domain endpoints found; keeping previous merged.txt")
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         f.write("\n".join(result) + "\n")
     print(f"total: {len(result)}")
