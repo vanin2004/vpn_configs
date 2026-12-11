@@ -1,0 +1,3 @@
+# One subscription URL per line. Lines starting with # are ignored.
+# Add as many free sources as you want; duplicates are removed automatically.
+https://raw.githubusercontent.com/barry-far/V2ray-config/main/Sub1.txt
